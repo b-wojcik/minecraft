@@ -16,17 +16,16 @@ void main() {
     // TODO: use a mathematical formula, not if statements
     if (
         pos.x > frameMin &&
-        pos.x < frameMax &&
-        pos.y > frameMin && 
-        pos.y < frameMax 
-    ) discard;
-
-    if (
-        pos.x > frameMin &&
-        pos.x < frameMax &&
-        pos.z > frameMin && 
-        pos.z < frameMax 
-    ) discard;
+        pos.x < frameMax
+    ) {
+        if (
+            pos.y > frameMin && 
+            pos.y < frameMax 
+            ||
+            pos.z > frameMin && 
+            pos.z < frameMax 
+        ) discard;
+    }
 
     if (
         pos.y > frameMin &&
@@ -45,7 +44,7 @@ void main() {
         timeStep
     );
 
-    float alpha = 0.85 + 0.10 * sin(uTime * 1.25);
+    float alpha = 0.85 + 0.10 * sin(uTime * 2.0);
 
     FragColor = vec4(color, alpha);
 }
