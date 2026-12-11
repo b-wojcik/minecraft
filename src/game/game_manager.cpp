@@ -25,6 +25,7 @@ void GameManager::draw() {
 	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
 	glViewport(0, 0, 2560, 1440);
 	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_GREATER);
 
 	GLuint drawBuffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
 	glDrawBuffers(2, drawBuffers);
@@ -46,6 +47,8 @@ void GameManager::draw() {
 
 	// draw the block highlight
 	if (drawHighlight) {
+		glDepthFunc(GL_GEQUAL);
+
 		ShaderCache::get().use(highlightProgram);
 
 		ShaderCache::get().setMat4(
@@ -153,13 +156,9 @@ void GameManager::setDrawOptions() {
 	glCullFace(GL_BACK);
 	glFrontFace(GL_CCW);
 
-	// msaa
-	glEnable(GL_MULTISAMPLE);
-
 	// enable depth test
 	glEnable(GL_DEPTH_TEST);
 	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
-	glDepthFunc(GL_GEQUAL);
 	glClearDepth(0.0f);
 
 	// enable blending
@@ -239,7 +238,7 @@ void GameManager::createFramebuffer() {
 	glGenTextures(1, &normalTexture);
 	glBindTexture(GL_TEXTURE_2D, normalTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);

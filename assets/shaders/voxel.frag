@@ -1,9 +1,7 @@
 #version 440 core
 
-layout (location = 0) out vec4 albedoColor;
-layout (location = 1) out vec4 normalColor;
-
-out vec4 FragColor;
+layout (location = 0) out vec4 albedoValue;
+layout (location = 1) out vec4 normalValue;
 
 flat in float layer;
 flat in vec3 normal;
@@ -12,6 +10,6 @@ in vec2 uv;
 uniform sampler2DArray uTexture;
 
 void main() {
-    normalColor = vec4(normal, 1.0);
-    albedoColor = texture(uTexture, vec3(uv, layer));
+    normalValue = vec4(normal, 1.0);
+    albedoValue = texture(uTexture, vec3(uv, layer));
 }

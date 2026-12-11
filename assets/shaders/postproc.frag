@@ -8,7 +8,10 @@ uniform sampler2D uAlbedo;
 uniform sampler2D uNormal;
 
 void applyDirLight(vec3 normal, inout vec4 color) {
-    float intensity = normal.x * 0.6;
+	// dot(normal, normal) = 0 when normal = 0
+    float intensity = 1.0 - dot(normal, normal);
+
+	intensity += normal.x * 0.6;
     intensity += abs(normal.y * 0.75) + normal.y * 0.25;
     intensity += normal.z * 0.8;
 
@@ -25,12 +28,9 @@ void applyGammaCorrection(inout vec4 color) {
 void main() {
 	vec4 color = texture(uAlbedo, uv);
 
-	// put normal in range [-1 , 1]
-	vec3 normal = texture(uNormal, uv).rgb;
-	normal -= vec3(0.5);
-	normal *= 2.0;
-
+	vec3 normal = texture(uNormal, uv).xyz;
 	applyDirLight(normal, color);
+	
 	applyGammaCorrection(color);
 
 	FragColor = color;

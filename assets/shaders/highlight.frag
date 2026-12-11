@@ -1,6 +1,7 @@
 #version 440 core
 
-out vec4 FragColor;
+layout (location = 0) out vec4 albedoValue;
+layout (location = 1) out vec4 normalValue;
 
 in vec3 position;
 
@@ -44,7 +45,6 @@ void main() {
         timeStep
     );
 
-    float alpha = 0.85 + 0.10 * sin(uTime * 2.0);
-
-    FragColor = vec4(color, alpha);
+    albedoValue = vec4(color, 1.0);
+    normalValue = vec4(0.0, 0.0, 0.0, 1.0);
 }

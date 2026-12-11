@@ -28,7 +28,6 @@ void Window::create(int width, int height, const char* title, bool resizable) {
 
 	// depth buffer and MSAA sample count
 	glfwWindowHint(GLFW_DEPTH_BITS, 32);
-	glfwWindowHint(GLFW_SAMPLES, 4);
 
 	// create GLFW window
 	m_window = glfwCreateWindow(
