@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <random>
 
-void World::create(FPCamera& camera) {
+void World::create(glm::vec3& cameraPosition) {
     std::cout << "~~~~~~~~~~~~~~~~~~\n";
     std::cout << "CHUNK_SIZE = " << CHUNK_SIZE << '\n' << '\n';
     std::cout << "CHUNKS_X   = " << CHUNKS_X << '\n';
@@ -14,6 +14,7 @@ void World::create(FPCamera& camera) {
     float t = Window::get().time();
     std::cout << "CREATE CHUNKS BEGIN\n";
 
+    // TODO: quit using cubic chunks
     for (int c_z = 0; c_z < CHUNKS_Z; c_z++)
     for (int c_x = 0; c_x < CHUNKS_X; c_x++)
     for (int c_y = 0; c_y < CHUNKS_Y; c_y++) {
@@ -44,11 +45,9 @@ void World::create(FPCamera& camera) {
     std::cout << "WORLD CREATE DONE\n";
 
     // set camera position above surface
-    glm::vec3& position = camera.getPosition();
-
-    position.x = CHUNK_SIZE * CHUNKS_X / 2.0f;
-    position.y = CHUNK_SIZE * CHUNKS_Y + 2.0f;
-    position.z = CHUNK_SIZE * CHUNKS_Z / 2.0f;
+    cameraPosition.x = CHUNK_SIZE * CHUNKS_X / 2.0f;
+    cameraPosition.y = CHUNK_SIZE * CHUNKS_Y + 2.0f;
+    cameraPosition.z = CHUNK_SIZE * CHUNKS_Z / 2.0f;
 
     int c_x = CHUNKS_X / 2;
     int c_z = CHUNKS_Z / 2;
@@ -56,16 +55,10 @@ void World::create(FPCamera& camera) {
     for (int c_y = 0; c_y < CHUNKS_Y; c_y++) {
         int i = c_z * CHUNKS_XY + c_y * CHUNKS_X + c_x;
         if (chunks[i].empty) {
-            position.y = CHUNK_SIZE * c_y + 2.0f;
+            cameraPosition.y = CHUNK_SIZE * c_y + 2.0f;
             break;
         }
     }
-
-    glBindBufferBase(
-        GL_SHADER_STORAGE_BUFFER,
-        0,
-        offsetSSBO
-    );
 }
 
 void World::draw() {

@@ -5,27 +5,34 @@
 
 class GameManager {
 public:
-	GameManager();
+	GameManager() {}
+
+	void initialize();
 	void run();
 private:
-	glm::mat4 cameraProjection;
-	glm::mat4 cameraProjView;
-	FPCamera camera;
+	bool initialized = false;
+
+	World world;
 
 	// shaders
 	ShaderProgram voxelProgram;
 	ShaderProgram highlightProgram;
 
+	// highlight
 	glm::vec3 highlightPos;
 	bool drawHighlight;
 
 	CubeMesh highlightMesh;
 
-	World world;
+	// camera
+	glm::mat4 cameraProjection;
+	glm::mat4 cameraProjView;
+	FPCamera camera;
 
 	void update(float deltatime);
 	void draw();
 
-	void initialize();
+	void setDrawOptions();
+	void loadShaders();
 	void loadTextures();
 };

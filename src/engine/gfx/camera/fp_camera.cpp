@@ -47,12 +47,12 @@ void FPCamera::update(float deltaTime) {
 	yaw += xOffset;
 	pitch += yOffset;
 
-	// pitch restricted to [-89.0 , 89.0]
-	if (pitch > 89.0f) {
-		pitch = 89.0f;
+	// pitch restricted to [-89.999 , 89.999]
+	if (pitch > 89.999f) {
+		pitch = 89.999;
 	}
-	else if (pitch < -89.0f) {
-		pitch = -89.0f;
+	else if (pitch < -89.999f) {
+		pitch = -89.999f;
 	}
 
 	// yaw and pitch in radians

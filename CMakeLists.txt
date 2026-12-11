@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.16)
+﻿cmake_minimum_required(VERSION 3.26)
 
 project("minecraft" LANGUAGES C CXX)
 
@@ -113,3 +113,14 @@ target_link_libraries(
         glad_gl_core_44
         glm
 )
+
+add_custom_target(copy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:minecraft>/assets"
+    COMMENT "Copying assets to output directory"
+)
+add_dependencies(minecraft copy_assets)
+
+install(TARGETS minecraft RUNTIME DESTINATION .)
+install(DIRECTORY assets DESTINATION .)

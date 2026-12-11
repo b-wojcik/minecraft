@@ -7,5 +7,6 @@ int main() {
 	std::cout.tie(nullptr);
 
 	GameManager manager;
+	manager.initialize();
 	manager.run();
 }

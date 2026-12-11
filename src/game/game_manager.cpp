@@ -1,9 +1,5 @@
 #include "game_manager.h"
 
-GameManager::GameManager() {
-	initialize();
-}
-
 void GameManager::run() {
 	float deltaTime;
 	float lastTime = Window::get().time();
@@ -39,33 +35,56 @@ void GameManager::draw() {
 
 	world.draw();
 
-	if (!drawHighlight) return;
-
 	// draw the block highlight
-	ShaderCache::get().use(highlightProgram);
+	if (drawHighlight) {
+		ShaderCache::get().use(highlightProgram);
 
-	ShaderCache::get().setMat4(
-		highlightProgram,
-		"uProjView",
-		cameraProjView
-	);
+		ShaderCache::get().setMat4(
+			highlightProgram,
+			"uProjView",
+			cameraProjView
+		);
 
-	ShaderCache::get().setVec3(
-		highlightProgram,
-		"uPosition",
-		highlightPos
-	);
+		ShaderCache::get().setVec3(
+			highlightProgram,
+			"uPosition",
+			highlightPos
+		);
 
-	ShaderCache::get().setFloat(
-		highlightProgram,
-		"uTime",
-		Window::get().time()
-	);
+		ShaderCache::get().setFloat(
+			highlightProgram,
+			"uTime",
+			Window::get().time()
+		);
 
-	highlightMesh.draw();
+		highlightMesh.draw();
+	}
 }
 
 void GameManager::update(float deltaTime) {
+	camera.update(deltaTime);
+
+	glm::vec3 normal;
+
+	drawHighlight = world.raycastForBlock(
+		camera.getPosition(),
+		camera.getDirection(),
+		4.5f,
+		highlightPos,
+		normal
+	);
+
+	if (drawHighlight) {
+		highlightPos += glm::vec3(0.5f);
+
+		if (Input::get().didKeyClick(KeyCode::Mouse1)) {
+			world.replaceBlock(highlightPos, BLOCK_AIR);
+		}
+		if (Input::get().didKeyClick(KeyCode::Mouse2)) {
+			world.replaceBlock(highlightPos + normal, BLOCK_PLANKS);
+		}
+	}
+
 	if (Input::get().didKeyClick(KeyCode::Digit1)) {
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	}
@@ -81,36 +100,32 @@ void GameManager::update(float deltaTime) {
 			!Window::get().isFullscreen()
 		);
 	}
-
-	camera.update(deltaTime);
-
-	glm::vec3 normal;
-
-	drawHighlight = world.raycastForBlock(
-		camera.getPosition(),
-		camera.getDirection(),
-		4.5f,
-		highlightPos,
-		normal
-	);
-
-	if (!drawHighlight) return;
-
-	if (Input::get().didKeyClick(KeyCode::Mouse1)) {
-		world.replaceBlock(highlightPos, BLOCK_AIR);
-	}
-	if (Input::get().didKeyClick(KeyCode::Mouse2)) {
-		world.replaceBlock(highlightPos + normal, BLOCK_SNOW);
-	}
-
-	highlightPos += glm::vec3(0.5f);
 }
 
 void GameManager::initialize() {
+	if (initialized) return;
+	initialized = true;
+
 	Window::get().create(1920, 1080, "Voxel");
 	Window::get().setVsync(false);
 	Window::get().setFullscreenMode(FullscreenMode::Native);
 
+	camera.create(90.0f, 0.8f, 24.0f);
+	cameraProjection = camera.getProjection();
+
+	setDrawOptions();
+	loadShaders();
+	loadTextures();
+
+	// create the world
+	float t = Window::get().time();
+	world.create(camera.getPosition());
+	std::cout << "TOTAL TIME: " << Window::get().time() - t << '\n';
+
+	highlightMesh.create();
+}
+
+void GameManager::setDrawOptions() {
 	// gamma correction
 	glEnable(GL_FRAMEBUFFER_SRGB);
 
@@ -119,23 +134,21 @@ void GameManager::initialize() {
 	glCullFace(GL_BACK);
 	glFrontFace(GL_CCW);
 
-	// MSAA
+	// msaa
 	glEnable(GL_MULTISAMPLE);
 
 	// enable depth test
-	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
-
 	glEnable(GL_DEPTH_TEST);
+	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 	glDepthFunc(GL_GEQUAL);
 	glClearDepth(0.0f);
 
 	// enable blending
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
 
-	camera.create(90.0f, 0.8f, 24.0f);
-	cameraProjection = camera.getProjection();
-
+void GameManager::loadShaders() {
 	voxelProgram = ShaderCache::get().load(
 		"assets/shaders/voxel.vert",
 		"assets/shaders/voxel.frag"
@@ -148,15 +161,6 @@ void GameManager::initialize() {
 
 	ShaderCache::get().use(voxelProgram);
 	ShaderCache::get().setInt(voxelProgram, "uTexture", 0);
-
-	loadTextures();
-
-	// create the world
-	float t = Window::get().time();
-	world.create(camera);
-	std::cout << "TOTAL TIME: " << Window::get().time() - t << '\n';
-
-	highlightMesh.create();
 }
 
 void GameManager::loadTextures() {
@@ -181,6 +185,11 @@ void GameManager::loadTextures() {
 	TextureArray::get().loadTexture("assets/textures/snow.png", 3 * BLOCK_SNOW);
 	TextureArray::get().loadTexture("assets/textures/snow.png", 3 * BLOCK_SNOW + 1);
 	TextureArray::get().loadTexture("assets/textures/snow.png", 3 * BLOCK_SNOW + 2);
+
+	// planks
+	TextureArray::get().loadTexture("assets/textures/planks.png", 3 * BLOCK_PLANKS);
+	TextureArray::get().loadTexture("assets/textures/planks.png", 3 * BLOCK_PLANKS + 1);
+	TextureArray::get().loadTexture("assets/textures/planks.png", 3 * BLOCK_PLANKS + 2);
 
 	TextureArray::get().generateMipmaps();
 }
