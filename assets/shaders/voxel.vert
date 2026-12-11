@@ -9,7 +9,6 @@ layout (std430, binding = 0) readonly buffer ChunkOffsets {
 
 uniform mat4 uProjView;
 
-flat out float light;
 flat out float layer;
 flat out vec3 normal;
 out vec2 uv;
@@ -29,20 +28,21 @@ void main() {
     float sOfZ = float(bitfieldExtract(aValue, 23, 1));
     float vOfZ = float(bitfieldExtract(aValue, 22, 1));
 
+    /*
+        keep normal coordinates in range [0 , 1] before post processing
+        -1.0 -> 0.0
+         0.0 -> 0.5
+         1.0 -> 1.0
+    */
+
     normal = vec3(
-        vOfX * (sOfX * 2.0 - 1.0),
-        float(vOfY) * (float(sOfY) * 2.0 - 1.0),
-        vOfZ * (sOfZ * 2.0 - 1.0)
+        0.5 + vOfX * (sOfX - 0.5),
+        0.5 + float(vOfY) * (float(sOfY) - 0.5),
+        0.5 + vOfZ * (sOfZ - 0.5)
     );
 
     uint blockType = bitfieldExtract(aValue, 26, 6);
     layer = blockType * 3.0 + vOfY * (sOfY + 1);
-
-    // directional light
-    float dirLight = normal.x * 0.6;
-    dirLight += abs(normal.y * 0.75) + normal.y * 0.25;
-    dirLight += normal.z * 0.8;
-    light = abs(dirLight);
 
     uv = vec2(
         bitfieldExtract(aValue, 24, 1),

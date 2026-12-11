@@ -5,6 +5,8 @@ void GameManager::run() {
 	float lastTime = Window::get().time();
 	float currentTime;
 
+	Window::get().setClearColor(0.39f, 0.70f, 0.96f);
+
 	while (!Window::get().shouldClose()) {
 		currentTime = Window::get().time();
 		deltaTime = currentTime - lastTime;
@@ -20,7 +22,14 @@ void GameManager::run() {
 }
 
 void GameManager::draw() {
-	Window::get().setClearColor(0.39f, 0.70f, 0.96f);
+	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+	glViewport(0, 0, 2560, 1440);
+	glEnable(GL_DEPTH_TEST);
+
+	GLuint drawBuffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
+	glDrawBuffers(2, drawBuffers);
+
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	cameraProjView = cameraProjection * camera.getView();
 
@@ -59,6 +68,23 @@ void GameManager::draw() {
 
 		highlightMesh.draw();
 	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glViewport(0, 0, Window::get().getState().width, Window::get().getState().height);
+
+	glDisable(GL_DEPTH_TEST);
+
+	ShaderCache::get().use(postprocProgram);
+
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, albedoTexture);
+	ShaderCache::get().setInt(postprocProgram, "uAlbedo", 0);
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, normalTexture);
+	ShaderCache::get().setInt(postprocProgram, "uNormal", 1);
+
+	screenMesh.draw();
 }
 
 void GameManager::update(float deltaTime) {
@@ -83,13 +109,6 @@ void GameManager::update(float deltaTime) {
 		if (Input::get().didKeyClick(KeyCode::Mouse2)) {
 			world.replaceBlock(highlightPos + normal, BLOCK_PLANKS);
 		}
-	}
-
-	if (Input::get().didKeyClick(KeyCode::Digit1)) {
-		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-	}
-	if (Input::get().didKeyClick(KeyCode::Digit2)) {
-		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	}
 
 	if (Input::get().didKeyClick(KeyCode::Escape)) {
@@ -117,18 +136,18 @@ void GameManager::initialize() {
 	loadShaders();
 	loadTextures();
 
+	createFramebuffer();
+
 	// create the world
 	float t = Window::get().time();
 	world.create(camera.getPosition());
 	std::cout << "TOTAL TIME: " << Window::get().time() - t << '\n';
 
 	highlightMesh.create();
+	screenMesh.create(2.0f);
 }
 
 void GameManager::setDrawOptions() {
-	// gamma correction
-	glEnable(GL_FRAMEBUFFER_SRGB);
-
 	// face culling
 	glEnable(GL_CULL_FACE);
 	glCullFace(GL_BACK);
@@ -157,6 +176,11 @@ void GameManager::loadShaders() {
 	highlightProgram = ShaderCache::get().load(
 		"assets/shaders/highlight.vert",
 		"assets/shaders/highlight.frag"
+	);
+
+	postprocProgram = ShaderCache::get().load(
+		"assets/shaders/postproc.vert",
+		"assets/shaders/postproc.frag"
 	);
 
 	ShaderCache::get().use(voxelProgram);
@@ -192,4 +216,47 @@ void GameManager::loadTextures() {
 	TextureArray::get().loadTexture("assets/textures/planks.png", 3 * BLOCK_PLANKS + 2);
 
 	TextureArray::get().generateMipmaps();
+}
+
+void GameManager::createFramebuffer() {
+	// FBO
+	glGenFramebuffers(1, &FBO);
+	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+
+	// texture
+	glGenTextures(1, &albedoTexture);
+	glBindTexture(GL_TEXTURE_2D, albedoTexture);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, albedoTexture, 0);
+
+	// texture1
+	glGenTextures(1, &normalTexture);
+	glBindTexture(GL_TEXTURE_2D, normalTexture);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, normalTexture, 0);
+
+	// RBO
+	glGenRenderbuffers(1, &RBO);
+	glBindRenderbuffer(GL_RENDERBUFFER, RBO);
+
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32, 2560, 1440);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, RBO);
+
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+		std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+
+	glBindRenderbuffer(GL_RENDERBUFFER, 0);
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }

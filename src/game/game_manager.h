@@ -17,6 +17,7 @@ private:
 	// shaders
 	ShaderProgram voxelProgram;
 	ShaderProgram highlightProgram;
+	ShaderProgram postprocProgram;
 
 	// highlight
 	glm::vec3 highlightPos;
@@ -29,10 +30,20 @@ private:
 	glm::mat4 cameraProjView;
 	FPCamera camera;
 
+	// post processing render plane
+	PlaneMesh screenMesh;
+
 	void update(float deltatime);
 	void draw();
 
 	void setDrawOptions();
 	void loadShaders();
 	void loadTextures();
+
+	GLuint FBO;
+	GLuint RBO;
+	GLuint albedoTexture;
+	GLuint normalTexture;
+
+	void createFramebuffer();
 };

@@ -87,7 +87,6 @@ void Window::create(int width, int height, const char* title, bool resizable) {
 void Window::beginFrame() {
 	if (!m_window) return;
 	glfwPollEvents();
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 void Window::endFrame() {
