@@ -24,8 +24,8 @@ void GameManager::run() {
 void GameManager::draw() {
 	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
 	glViewport(0, 0, 2560, 1440);
+
 	glEnable(GL_DEPTH_TEST);
-	glDepthFunc(GL_GREATER);
 
 	GLuint drawBuffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
 	glDrawBuffers(2, drawBuffers);
@@ -47,8 +47,6 @@ void GameManager::draw() {
 
 	// draw the block highlight
 	if (drawHighlight) {
-		glDepthFunc(GL_GEQUAL);
-
 		ShaderCache::get().use(highlightProgram);
 
 		ShaderCache::get().setMat4(
@@ -69,7 +67,13 @@ void GameManager::draw() {
 			Window::get().time()
 		);
 
+		glDepthFunc(GL_GEQUAL);
+		glDepthMask(GL_FALSE);
+
 		highlightMesh.draw();
+
+		glDepthFunc(GL_GREATER);
+		glDepthMask(GL_TRUE);
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -158,6 +162,7 @@ void GameManager::setDrawOptions() {
 
 	// enable depth test
 	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_GREATER);
 	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 	glClearDepth(0.0f);
 
