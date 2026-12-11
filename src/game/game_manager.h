@@ -12,6 +12,7 @@ public:
 private:
 	bool initialized = false;
 
+	bool showWireframe = false;
 	World world;
 
 	// shaders

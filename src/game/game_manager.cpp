@@ -27,6 +27,11 @@ void GameManager::draw() {
 
 	glEnable(GL_DEPTH_TEST);
 
+	glPolygonMode(
+		GL_FRONT_AND_BACK,
+		showWireframe ? GL_LINE : GL_FILL
+	);
+
 	GLuint drawBuffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
 	glDrawBuffers(2, drawBuffers);
 
@@ -80,6 +85,7 @@ void GameManager::draw() {
 	glViewport(0, 0, Window::get().getState().width, Window::get().getState().height);
 
 	glDisable(GL_DEPTH_TEST);
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
 	ShaderCache::get().use(postprocProgram);
 
@@ -116,6 +122,12 @@ void GameManager::update(float deltaTime) {
 		if (Input::get().didKeyClick(KeyCode::Mouse2)) {
 			world.replaceBlock(highlightPos + normal, BLOCK_PLANKS);
 		}
+	}
+
+	if (Input::get().didKeyClick(KeyCode::Digit1)) {
+		showWireframe = false;
+	} else if (Input::get().didKeyClick(KeyCode::Digit2)) {
+		showWireframe = true;
 	}
 
 	if (Input::get().didKeyClick(KeyCode::Escape)) {
