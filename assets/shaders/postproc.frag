@@ -6,6 +6,7 @@ in vec2 uv;
 
 uniform sampler2D uAlbedo;
 uniform sampler2D uNormal;
+uniform sampler2D uPosition;
 
 void applyDirLight(vec3 normal, inout vec4 color) {
 	// dot(normal, normal) = 0 when normal = 0
@@ -27,10 +28,11 @@ void applyGammaCorrection(inout vec4 color) {
 
 void main() {
 	vec4 color = texture(uAlbedo, uv);
-
 	vec3 normal = texture(uNormal, uv).xyz;
+
+	vec3 position = texture(uPosition, uv).xyz;
+
 	applyDirLight(normal, color);
-	
 	applyGammaCorrection(color);
 
 	FragColor = color;

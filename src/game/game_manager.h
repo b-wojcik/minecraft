@@ -27,9 +27,8 @@ private:
 	CubeMesh highlightMesh;
 
 	// camera
-	glm::mat4 cameraProjection;
-	glm::mat4 cameraProjView;
 	FPCamera camera;
+	glm::mat4 cameraProjection;
 
 	// post processing render plane
 	PlaneMesh screenMesh;
@@ -41,10 +40,12 @@ private:
 	void loadShaders();
 	void loadTextures();
 
-	GLuint FBO;
-	GLuint RBO;
+	GLuint frameBufferObject;
+	GLuint renderBufferObject;
+
 	GLuint albedoTexture;
 	GLuint normalTexture;
+	GLuint positionTexture;
 
 	void createFramebuffer();
 };

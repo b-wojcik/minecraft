@@ -9,6 +9,5 @@ out vec3 position;
 
 void main() {
     position = aPos;
-
     gl_Position = uProjView * vec4(aPos + uPosition, 1.0);
 }

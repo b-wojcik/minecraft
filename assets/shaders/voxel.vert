@@ -11,6 +11,8 @@ uniform mat4 uProjView;
 
 flat out float layer;
 flat out vec3 normal;
+
+out vec3 position;
 out vec2 uv;
 
 void main() {
@@ -48,8 +50,7 @@ void main() {
         bitfieldExtract(aValue, 12, 6)
     );
 
-    gl_Position = uProjView *
-    vec4(
-        pos + chunkOffset[aChunkIndex].xyz, 1.0
-    ); 
+    position = pos + chunkOffset[aChunkIndex].xyz;
+
+    gl_Position = uProjView * vec4(position, 1.0);
 }

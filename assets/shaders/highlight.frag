@@ -2,6 +2,7 @@
 
 layout (location = 0) out vec4 albedoValue;
 layout (location = 1) out vec4 normalValue;
+layout (location = 2) out vec4 positionValue;
 
 in vec3 position;
 
@@ -47,4 +48,5 @@ void main() {
 
     albedoValue = vec4(color, 1.0);
     normalValue = vec4(0.0, 0.0, 0.0, 1.0);
+    positionValue = vec4(0.0, 0.0, 0.0, 1.0);
 }

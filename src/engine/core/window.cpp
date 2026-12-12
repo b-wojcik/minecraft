@@ -207,6 +207,14 @@ const WindowState& Window::getState() const {
 	return m_currentState;
 }
 
+const int Window::getWidth() const {
+	return m_currentState.width;
+}
+
+const int Window::getHeight() const {
+	return m_currentState.height;
+}
+
 // update window settings
 void Window::updateSize(int width, int height) {
 	m_currentState.width = width;

@@ -97,6 +97,9 @@ public:
 
 	const WindowState& getState() const;
 
+	const int getWidth() const;
+	const int getHeight() const;
+
 	// delete copy and move constructors
 	Window(const Window&) = delete;
 	Window(Window&&) = delete;

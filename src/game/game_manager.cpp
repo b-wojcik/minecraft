@@ -5,7 +5,7 @@ void GameManager::run() {
 	float lastTime = Window::get().time();
 	float currentTime;
 
-	Window::get().setClearColor(0.39f, 0.70f, 0.96f);
+	glClearColor(0.39f, 0.70f, 0.96f, 1.0f);
 
 	while (!Window::get().shouldClose()) {
 		currentTime = Window::get().time();
@@ -19,85 +19,6 @@ void GameManager::run() {
 
 		Window::get().endFrame();
 	}
-}
-
-void GameManager::draw() {
-	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
-	glViewport(0, 0, 2560, 1440);
-
-	glEnable(GL_DEPTH_TEST);
-
-	glPolygonMode(
-		GL_FRONT_AND_BACK,
-		showWireframe ? GL_LINE : GL_FILL
-	);
-
-	GLuint drawBuffers[] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
-	glDrawBuffers(2, drawBuffers);
-
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-	cameraProjView = cameraProjection * camera.getView();
-
-	// draw the world
-	ShaderCache::get().use(voxelProgram);
-
-	ShaderCache::get().setMat4(
-		voxelProgram, 
-		"uProjView", 
-		cameraProjView
-	);
-
-	world.draw();
-
-	// draw the block highlight
-	if (drawHighlight) {
-		ShaderCache::get().use(highlightProgram);
-
-		ShaderCache::get().setMat4(
-			highlightProgram,
-			"uProjView",
-			cameraProjView
-		);
-
-		ShaderCache::get().setVec3(
-			highlightProgram,
-			"uPosition",
-			highlightPos
-		);
-
-		ShaderCache::get().setFloat(
-			highlightProgram,
-			"uTime",
-			Window::get().time()
-		);
-
-		glDepthFunc(GL_GEQUAL);
-		glDepthMask(GL_FALSE);
-
-		highlightMesh.draw();
-
-		glDepthFunc(GL_GREATER);
-		glDepthMask(GL_TRUE);
-	}
-
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
-	glViewport(0, 0, Window::get().getState().width, Window::get().getState().height);
-
-	glDisable(GL_DEPTH_TEST);
-	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-
-	ShaderCache::get().use(postprocProgram);
-
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, albedoTexture);
-	ShaderCache::get().setInt(postprocProgram, "uAlbedo", 0);
-
-	glActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, normalTexture);
-	ShaderCache::get().setInt(postprocProgram, "uNormal", 1);
-
-	screenMesh.draw();
 }
 
 void GameManager::update(float deltaTime) {
@@ -140,6 +61,90 @@ void GameManager::update(float deltaTime) {
 	}
 }
 
+void GameManager::draw() {
+	glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject);
+	glViewport(0, 0, 2560, 1440);
+
+	static const GLuint drawBuffers[] = {
+		GL_COLOR_ATTACHMENT0,
+		GL_COLOR_ATTACHMENT1,
+		GL_COLOR_ATTACHMENT2
+	};
+	glDrawBuffers(3, drawBuffers);
+
+	glEnable(GL_DEPTH_TEST);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+	// make sure that normal values are 0 by default
+	// to prevent directional light changing the background color
+	static const float black[] = {
+		0.0f, 0.0f, 0.0f
+	};
+	glClearTexImage(normalTexture, 0, GL_RGB, GL_FLOAT, black);
+	glClearTexImage(positionTexture, 0, GL_RGB, GL_FLOAT, black);
+
+	glPolygonMode(
+		GL_FRONT_AND_BACK,
+		showWireframe ? GL_LINE : GL_FILL
+	);
+
+	// draw the world
+	ShaderCache::get().use(voxelProgram);
+
+	ShaderCache::get().setMat4(
+		voxelProgram,
+		"uProjView",
+		cameraProjection * camera.getView()
+	);
+
+	world.draw();
+
+	// draw the block highlight
+	if (drawHighlight) {
+		ShaderCache::get().use(highlightProgram);
+
+		ShaderCache::get().setMat4(
+			highlightProgram,
+			"uProjView",
+			cameraProjection * camera.getView()
+		);
+
+		ShaderCache::get().setVec3(
+			highlightProgram,
+			"uPosition",
+			highlightPos
+		);
+
+		ShaderCache::get().setFloat(
+			highlightProgram,
+			"uTime",
+			Window::get().time()
+		);
+
+		glDepthFunc(GL_GEQUAL);
+		glDepthMask(GL_FALSE);
+
+		highlightMesh.draw();
+
+		glDepthFunc(GL_GREATER);
+		glDepthMask(GL_TRUE);
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glViewport(
+		0,
+		0,
+		Window::get().getWidth(),
+		Window::get().getHeight()
+	);
+
+	glDisable(GL_DEPTH_TEST);
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+	ShaderCache::get().use(postprocProgram);
+	screenMesh.draw();
+}
+
 void GameManager::initialize() {
 	if (initialized) return;
 	initialized = true;
@@ -148,14 +153,15 @@ void GameManager::initialize() {
 	Window::get().setVsync(false);
 	Window::get().setFullscreenMode(FullscreenMode::Native);
 
-	camera.create(90.0f, 0.8f, 24.0f);
-	cameraProjection = camera.getProjection();
-
 	setDrawOptions();
 	loadShaders();
 	loadTextures();
 
 	createFramebuffer();
+
+	// create the camera
+	camera.create(90.0f, 0.8f, 24.0f);
+	cameraProjection = camera.getProjection();
 
 	// create the world
 	float t = Window::get().time();
@@ -235,15 +241,18 @@ void GameManager::loadTextures() {
 }
 
 void GameManager::createFramebuffer() {
-	// FBO
-	glGenFramebuffers(1, &FBO);
-	glBindFramebuffer(GL_FRAMEBUFFER, FBO);
+	const int width = 2560;
+	const int height = 1440;
 
-	// texture
+	// frame buffer object
+	glGenFramebuffers(1, &frameBufferObject);
+	glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject);
+
+	// albedo texture
 	glGenTextures(1, &albedoTexture);
 	glBindTexture(GL_TEXTURE_2D, albedoTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -251,11 +260,11 @@ void GameManager::createFramebuffer() {
 
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, albedoTexture, 0);
 
-	// texture1
+	// normal texture
 	glGenTextures(1, &normalTexture);
 	glBindTexture(GL_TEXTURE_2D, normalTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, 2560, 1440, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -263,16 +272,46 @@ void GameManager::createFramebuffer() {
 
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, normalTexture, 0);
 
-	// RBO
-	glGenRenderbuffers(1, &RBO);
-	glBindRenderbuffer(GL_RENDERBUFFER, RBO);
+	// position texture
+	glGenTextures(1, &positionTexture);
+	glBindTexture(GL_TEXTURE_2D, positionTexture);
 
-	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32, 2560, 1440);
-	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, RBO);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
 
-	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-		std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, positionTexture, 0);
+
+	// depth buffer
+	glGenRenderbuffers(1, &renderBufferObject);
+	glBindRenderbuffer(GL_RENDERBUFFER, renderBufferObject);
+
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32, width, height);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, renderBufferObject);
+
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+		PROGRAM_ERROR(
+			"GameManager::createFramebuffer(): failed to complete the framebuffer"
+		);
+	}
 
 	glBindRenderbuffer(GL_RENDERBUFFER, 0);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	ShaderCache::get().use(postprocProgram);
+
+	// bind the textures
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, albedoTexture);
+	ShaderCache::get().setInt(postprocProgram, "uAlbedo", 0);
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, normalTexture);
+	ShaderCache::get().setInt(postprocProgram, "uNormal", 1);
+
+	glActiveTexture(GL_TEXTURE2);
+	glBindTexture(GL_TEXTURE_2D, positionTexture);
+	ShaderCache::get().setInt(postprocProgram, "uPosition", 2);
 }
