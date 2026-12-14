@@ -14,6 +14,14 @@ void GameManager::run() {
 
 		Window::get().beginFrame();
 
+		// update framebuffer size if needed
+		if (
+			Window::get().width() != framebufferWidth ||
+			Window::get().height() != framebufferHeight
+		) {
+			resizeFramebuffer();
+		}
+
 		update(deltaTime);
 		draw();
 
@@ -63,7 +71,6 @@ void GameManager::update(float deltaTime) {
 
 void GameManager::draw() {
 	glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject);
-	glViewport(0, 0, 2560, 1440);
 
 	static const GLuint drawBuffers[] = {
 		GL_COLOR_ATTACHMENT0,
@@ -131,12 +138,6 @@ void GameManager::draw() {
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
-	glViewport(
-		0,
-		0,
-		Window::get().getWidth(),
-		Window::get().getHeight()
-	);
 
 	glDisable(GL_DEPTH_TEST);
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -149,7 +150,7 @@ void GameManager::initialize() {
 	if (initialized) return;
 	initialized = true;
 
-	Window::get().create(1920, 1080, "Voxel");
+	Window::get().create(1920, 1080, "Voxel", true);
 	Window::get().setVsync(false);
 	Window::get().setFullscreenMode(FullscreenMode::Native);
 
@@ -169,7 +170,7 @@ void GameManager::initialize() {
 	std::cout << "TOTAL TIME: " << Window::get().time() - t << '\n';
 
 	highlightMesh.create();
-	screenMesh.create(2.0f);
+	screenMesh.create();
 }
 
 void GameManager::setDrawOptions() {
@@ -241,8 +242,8 @@ void GameManager::loadTextures() {
 }
 
 void GameManager::createFramebuffer() {
-	const int width = 2560;
-	const int height = 1440;
+	framebufferWidth = Window::get().width();
+	framebufferHeight = Window::get().height();
 
 	// frame buffer object
 	glGenFramebuffers(1, &frameBufferObject);
@@ -252,7 +253,17 @@ void GameManager::createFramebuffer() {
 	glGenTextures(1, &albedoTexture);
 	glBindTexture(GL_TEXTURE_2D, albedoTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(
+		GL_TEXTURE_2D, 
+		0, 
+		GL_RGB, 
+		framebufferWidth, 
+		framebufferHeight, 
+		0, 
+		GL_RGB, 
+		GL_UNSIGNED_BYTE, 
+		NULL
+	);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -264,7 +275,17 @@ void GameManager::createFramebuffer() {
 	glGenTextures(1, &normalTexture);
 	glBindTexture(GL_TEXTURE_2D, normalTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(
+		GL_TEXTURE_2D, 
+		0, 
+		GL_RGB16F, 
+		framebufferWidth, 
+		framebufferHeight, 
+		0, 
+		GL_RGB, 
+		GL_UNSIGNED_BYTE, 
+		NULL
+	);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -276,7 +297,17 @@ void GameManager::createFramebuffer() {
 	glGenTextures(1, &positionTexture);
 	glBindTexture(GL_TEXTURE_2D, positionTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(
+		GL_TEXTURE_2D, 
+		0, 
+		GL_RGB32F, 
+		framebufferWidth, 
+		framebufferHeight, 
+		0, 
+		GL_RGB, 
+		GL_UNSIGNED_BYTE, 
+		NULL
+	);
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -285,11 +316,23 @@ void GameManager::createFramebuffer() {
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, positionTexture, 0);
 
 	// depth buffer
-	glGenRenderbuffers(1, &renderBufferObject);
-	glBindRenderbuffer(GL_RENDERBUFFER, renderBufferObject);
+	glGenRenderbuffers(1, &depthBuffer);
+	glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer);
 
-	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT32, width, height);
-	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, renderBufferObject);
+	glRenderbufferStorage(
+		GL_RENDERBUFFER, 
+		GL_DEPTH_COMPONENT32, 
+		framebufferWidth, 
+		framebufferHeight
+	);
+
+	// attach depth buffer to the framebuffer
+	glFramebufferRenderbuffer(
+		GL_FRAMEBUFFER, 
+		GL_DEPTH_ATTACHMENT, 
+		GL_RENDERBUFFER, 
+		depthBuffer
+	);
 
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
 		PROGRAM_ERROR(
@@ -314,4 +357,16 @@ void GameManager::createFramebuffer() {
 	glActiveTexture(GL_TEXTURE2);
 	glBindTexture(GL_TEXTURE_2D, positionTexture);
 	ShaderCache::get().setInt(postprocProgram, "uPosition", 2);
+}
+
+void GameManager::resizeFramebuffer() {
+	glDeleteFramebuffers(1, &frameBufferObject);
+
+	glDeleteTextures(1, &albedoTexture);
+	glDeleteTextures(1, &normalTexture);
+	glDeleteTextures(1, &positionTexture);
+
+	glDeleteRenderbuffers(1, &depthBuffer);
+
+	createFramebuffer();
 }

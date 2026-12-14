@@ -8,7 +8,7 @@ void FPCamera::create(float fov, float sensitivity, float speed) {
 	FPCamera::sensitivity = sensitivity / 10.0f;
 	FPCamera::speed = speed;
 
-	const auto& state = Window::get().getState();
+	const auto& state = Window::get().state();
 	camera.createPerspective(fov, 0.0078125f, float(state.width) / state.height);
 	Window::get().hideCursor();
 

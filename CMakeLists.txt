@@ -83,8 +83,8 @@ add_executable(
     src/engine/gfx/mesh/cube_mesh.h
     src/engine/gfx/mesh/cube_mesh.cpp
 
-    src/engine/gfx/mesh/plane_mesh.h
-    src/engine/gfx/mesh/plane_mesh.cpp
+    src/engine/gfx/mesh/screen_mesh.h
+    src/engine/gfx/mesh/screen_mesh.cpp
 
     src/engine/gfx/shader_cache.h
     src/engine/gfx/shader_cache.cpp

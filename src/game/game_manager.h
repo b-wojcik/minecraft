@@ -31,7 +31,7 @@ private:
 	glm::mat4 cameraProjection;
 
 	// post processing render plane
-	PlaneMesh screenMesh;
+	ScreenMesh screenMesh;
 
 	void update(float deltatime);
 	void draw();
@@ -40,12 +40,17 @@ private:
 	void loadShaders();
 	void loadTextures();
 
+	// offscreen frame buffer setup
 	GLuint frameBufferObject;
-	GLuint renderBufferObject;
+	GLuint depthBuffer;
 
 	GLuint albedoTexture;
 	GLuint normalTexture;
 	GLuint positionTexture;
 
+	int framebufferWidth;
+	int framebufferHeight;
+
 	void createFramebuffer();
+	void resizeFramebuffer();
 };

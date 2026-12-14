@@ -5,4 +5,4 @@
 #include "gfx/texture_array.h"
 #include "gfx/camera/fp_camera.h"
 #include "gfx/mesh/cube_mesh.h"
-#include "gfx/mesh/plane_mesh.h"
+#include "gfx/mesh/screen_mesh.h"

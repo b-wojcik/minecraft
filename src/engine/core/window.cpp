@@ -203,15 +203,15 @@ float Window::time() const {
 	return float(glfwGetTime());
 }
 
-const WindowState& Window::getState() const {
+const WindowState& Window::state() const {
 	return m_currentState;
 }
 
-const int Window::getWidth() const {
+const int Window::width() const {
 	return m_currentState.width;
 }
 
-const int Window::getHeight() const {
+const int Window::height() const {
 	return m_currentState.height;
 }
 

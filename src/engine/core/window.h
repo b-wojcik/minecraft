@@ -95,10 +95,14 @@ public:
 	// returns elapsed time since window was created
 	float time() const;
 
-	const WindowState& getState() const;
+	// returns window state (position and size)
+	const WindowState& state() const;
 
-	const int getWidth() const;
-	const int getHeight() const;
+	// returns window width
+	const int width() const;
+
+	// returns window height
+	const int height() const;
 
 	// delete copy and move constructors
 	Window(const Window&) = delete;
