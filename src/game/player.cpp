@@ -9,6 +9,7 @@ void Player::initialize() {
 	initialized = true;
 
 	position = glm::vec3(0.0f);
+	velocity = glm::vec3(0.0f);
 
 	// initialize the camera with 90.0f fov
 	camera.createPerspective(
@@ -24,28 +25,49 @@ void Player::update(float deltaTime) {
 
 	// movement
 	if (Input::get().isKeyDown(KeyCode::W)) {
-		position += camera.direction * flySpeed * deltaTime;
+		velocity += camera.direction * flyAccel * deltaTime;
 	}
 	if (Input::get().isKeyDown(KeyCode::S)) {
-		position -= camera.direction * flySpeed * deltaTime;
+		velocity -= camera.direction * flyAccel * deltaTime;
 	}
 	if (Input::get().isKeyDown(KeyCode::A)) {
-		position -= camera.right * flySpeed * deltaTime;
+		velocity -= camera.right * flyAccel * deltaTime;
 	}
 	if (Input::get().isKeyDown(KeyCode::D)) {
-		position += camera.right * flySpeed * deltaTime;
+		velocity += camera.right * flyAccel * deltaTime;
 	}
 
 	// extra movement 
 	if (Input::get().isKeyDown(KeyCode::LeftShift)) {
-		position.y -= flySpeed * deltaTime;
+		velocity.y -= flyAccel * deltaTime;
 	}
 	if (Input::get().isKeyDown(KeyCode::Space)) {
-		position.y += flySpeed * deltaTime;
+		velocity.y += flyAccel * deltaTime;
 	}
+
+	float velocityLen = glm::length(velocity);
+	applyDrag(deltaTime, velocityLen);
+	limitVelocity(velocityLen);
+
+	position += velocity * deltaTime;
 
 	camera.position = position + cameraOffset;
 	camera.updateView();
+}
+
+void Player::applyDrag(float deltaTime, float velocityLen) {
+	if (velocityLen == 0.0f) return;
+	
+	//glm::vec3 dv = -(velocity / velocityLen) * airDrag * deltaTime;
+	velocity *= (1.0f - airDrag * deltaTime);
+}
+
+void Player::limitVelocity(float velocityLen) {
+	if (velocityLen == 0.0f) return;
+
+	if (velocityLen > maxVelocity) {
+		velocity = (velocity / velocityLen) * maxVelocity;
+	}
 }
 
 void Player::updateDirection(float deltaTime) {
