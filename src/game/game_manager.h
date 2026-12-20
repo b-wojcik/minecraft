@@ -2,18 +2,21 @@
 
 #include "../engine/framework.h"
 #include "world/world.h"
+#include "player.h"
 
 class GameManager {
 public:
-	GameManager() {}
-
 	void initialize();
 	void run();
+
+	GameManager() {}
 private:
 	bool initialized = false;
 
 	bool showWireframe = false;
 	World world;
+
+	Player player;
 
 	// shaders
 	ShaderProgram voxelProgram;
@@ -27,7 +30,6 @@ private:
 	CubeMesh highlightMesh;
 
 	// camera
-	FPCamera camera;
 	glm::mat4 cameraProjection;
 
 	// post processing render plane

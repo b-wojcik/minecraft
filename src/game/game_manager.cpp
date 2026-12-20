@@ -30,13 +30,14 @@ void GameManager::run() {
 }
 
 void GameManager::update(float deltaTime) {
-	camera.update(deltaTime);
+	player.update(deltaTime);
 
+	const Camera& camera = player.getCamera();
 	glm::vec3 normal;
 
 	drawHighlight = world.raycastForBlock(
-		camera.getPosition(),
-		camera.getDirection(),
+		camera.position,
+		camera.direction,
 		4.5f,
 		highlightPos,
 		normal
@@ -101,7 +102,7 @@ void GameManager::draw() {
 	ShaderCache::get().setMat4(
 		voxelProgram,
 		"uProjView",
-		cameraProjection * camera.getView()
+		cameraProjection * player.getCamera().view
 	);
 
 	world.draw();
@@ -113,7 +114,7 @@ void GameManager::draw() {
 		ShaderCache::get().setMat4(
 			highlightProgram,
 			"uProjView",
-			cameraProjection * camera.getView()
+			cameraProjection * player.getCamera().view
 		);
 
 		ShaderCache::get().setVec3(
@@ -137,6 +138,7 @@ void GameManager::draw() {
 		glDepthMask(GL_TRUE);
 	}
 
+	// draw onto the screen
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 	glDisable(GL_DEPTH_TEST);
@@ -160,13 +162,13 @@ void GameManager::initialize() {
 
 	createFramebuffer();
 
-	// create the camera
-	camera.create(90.0f, 0.8f, 24.0f);
-	cameraProjection = camera.getProjection();
+	// initialize the player
+	player.initialize();
+	cameraProjection = player.getCamera().projection;
 
 	// create the world
 	float t = Window::get().time();
-	world.create(camera.getPosition());
+	world.create(player.position);
 	std::cout << "TOTAL TIME: " << Window::get().time() - t << '\n';
 
 	highlightMesh.create();

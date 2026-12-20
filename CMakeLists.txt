@@ -60,10 +60,15 @@ add_executable(
     src/game/world/chunk_generator.cpp
 
     src/game/world/face_generator.h
+    src/game/world/face_generator.cpp
+
     src/game/world/world_constants.h
 
     src/game/game_manager.h
     src/game/game_manager.cpp
+
+    src/game/player.h
+    src/game/player.cpp
 
     # Extra
     src/third_party/stb_image.c
@@ -92,15 +97,8 @@ add_executable(
     src/engine/gfx/texture_array.h
     src/engine/gfx/texture_array.cpp
 
-    src/engine/gfx/camera/camera.h
-    src/engine/gfx/camera/camera.cpp
-    
-    src/engine/gfx/camera/fp_camera.h
-    src/engine/gfx/camera/fp_camera.cpp
-
-    # Physics
-    src/engine/physics/aabb.h
-    src/engine/physics/aabb.cpp
+    src/engine/gfx/camera.h
+    src/engine/gfx/camera.cpp
 )
 
 target_compile_features(

@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <random>
 
-void World::create(glm::vec3& cameraPosition) {
+void World::create(glm::vec3& playerPosition) {
     std::cout << "~~~~~~~~~~~~~~~~~~\n";
     std::cout << "CHUNK_SIZE = " << CHUNK_SIZE << '\n' << '\n';
     std::cout << "CHUNKS_X   = " << CHUNKS_X << '\n';
@@ -44,10 +44,10 @@ void World::create(glm::vec3& cameraPosition) {
 
     std::cout << "WORLD CREATE DONE\n";
 
-    // set camera position above surface
-    cameraPosition.x = CHUNK_SIZE * CHUNKS_X / 2.0f;
-    cameraPosition.y = CHUNK_SIZE * CHUNKS_Y + 2.0f;
-    cameraPosition.z = CHUNK_SIZE * CHUNKS_Z / 2.0f;
+    // set player position above surface
+    playerPosition.x = CHUNK_SIZE * CHUNKS_X / 2.0f;
+    playerPosition.y = CHUNK_SIZE * CHUNKS_Y;
+    playerPosition.z = CHUNK_SIZE * CHUNKS_Z / 2.0f;
 
     int c_x = CHUNKS_X / 2;
     int c_z = CHUNKS_Z / 2;
@@ -55,7 +55,7 @@ void World::create(glm::vec3& cameraPosition) {
     for (int c_y = 0; c_y < CHUNKS_Y; c_y++) {
         int i = c_z * CHUNKS_XY + c_y * CHUNKS_X + c_x;
         if (chunks[i].empty) {
-            cameraPosition.y = CHUNK_SIZE * c_y + 2.0f;
+            playerPosition.y = CHUNK_SIZE * c_y;
             break;
         }
     }

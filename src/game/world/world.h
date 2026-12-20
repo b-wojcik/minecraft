@@ -13,7 +13,7 @@
 
 class World {
 public:
-    void create(glm::vec3& cameraPosition);
+    void create(glm::vec3& playerPosition);
     void draw();
 
     void replaceBlock(const glm::vec3& position, Block block);
