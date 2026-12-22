@@ -19,14 +19,18 @@ public:
 private:
 	bool initialized = false;
 
-	const float gravityAccel = 0.1f;
+	// movement
 	const float flyAccel = 30.24f;
-
 	const float airDrag = 2.016f;
-
 	const float maxVelocity = 21.6f;
+
 	glm::vec3 velocity;
 
+	// gravity
+	const float gravityAccel = 19.62f;
+	bool isGravity = false;
+
+	glm::vec3 gravityVelocity;
 
 	// camera
 	const glm::vec3 cameraOffset = glm::vec3(0.0f, 1.62f, 0.0f);

@@ -10,6 +10,7 @@ void Player::initialize() {
 
 	position = glm::vec3(0.0f);
 	velocity = glm::vec3(0.0f);
+	gravityVelocity = glm::vec3(0.0f);
 
 	// initialize the camera with 90.0f fov
 	camera.createPerspective(
@@ -49,7 +50,19 @@ void Player::update(float deltaTime) {
 	applyDrag(deltaTime, velocityLen);
 	limitVelocity(velocityLen);
 
-	position += velocity * deltaTime;
+	// gravity
+	if (Input::get().didKeyClick(KeyCode::G)) {
+		// makes the transition seem more smooth
+		velocity.y = isGravity ? 0.0f : velocity.y;
+		
+		gravityVelocity.y = 0.0f;
+		isGravity = !isGravity;
+	}
+	if (isGravity) {
+		gravityVelocity.y -= gravityAccel * deltaTime;
+	}
+
+	position += (velocity + gravityVelocity) * deltaTime;
 
 	camera.position = position + cameraOffset;
 	camera.updateView();
